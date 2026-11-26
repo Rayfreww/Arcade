@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101322">
+  <title>GAMIT — Play Something Awesome</title>
+  <style>
+    :root { color-scheme: dark; --bg:#101322; --panel:#1a2035; --muted:#aab2c8; --accent:#8b7cff; --cyan:#48d9e8; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,Arial,sans-serif; background:radial-gradient(circle at top right,#29234e 0,#101322 42%); color:#f7f7ff; min-height:100vh; }
+    header { padding:26px 6%; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+    .logo { font-size:2rem; font-weight:1000; letter-spacing:2px; color:white; }
+    .logo span { color:var(--cyan); }
+    .tag { color:var(--muted); font-size:.95rem; }
+    main { width:min(1100px,90%); margin:22px auto 60px; }
+    .hero { padding:34px; border:1px solid #343a59; border-radius:24px; background:linear-gradient(120deg,#28234b,#19283c); }
+    .hero h1 { font-size:clamp(2rem,6vw,3.8rem); margin:0 0 10px; line-height:1.05; }
+    .hero p { color:#c5cbe0; max-width:620px; line-height:1.6; }
+    .search { width:100%; margin:24px 0 10px; padding:15px 18px; border-radius:14px; border:1px solid #3b4260; background:#171c2e; color:white; font-size:1rem; outline:none; }
+    h2 { margin:30px 0 14px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; }
+    .card { background:var(--panel); border:1px solid #303752; border-radius:18px; padding:20px; min-height:185px; display:flex; flex-direction:column; }
+    .emoji { font-size:2.2rem; }
+    .card h3 { margin:10px 0 5px; }
+    .card p { color:var(--muted); margin:0 0 16px; font-size:.92rem; line-height:1.45; flex:1; }
+    button { border:0; border-radius:12px; padding:12px 16px; background:var(--accent); color:white; font-weight:800; cursor:pointer; font-size:.95rem; }
+
+    button:hover { filter:brightness(1.12); }
+    select.search { margin:10px 0 0; padding:10px; width:100%; }
+    label.card { font-weight:700; color:#dce2f5; }
+
+    .secondary { background:#303a59; }
+    .note { color:var(--muted); font-size:.85rem; margin-top:22px; line-height:1.5; }
+    .game-area { display:none; margin-top:24px; padding:20px; border-radius:18px; background:#090d19; border:1px solid #3b4260; }
+    .game-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+    canvas { display:block; width:100%; max-width:700px; height:auto; margin:16px auto; background:#101a2a; border:1px solid #39415e; border-radius:12px; touch-action:manipulation; }
+    .controls { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+    footer { text-align:center; padding:24px; color:#828ba7; font-size:.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">GAM<span>IT</span></div>
+    <div class="tag">A tiny game hub made by your crew</div>
+  </header>
+  <main>
+    <section class="hero">
+      <h1>Pick a game.<br>Press play.</h1>
+      <p>Welcome to GAMIT — your mini gaming zone. Choose a game below and have fun. More games can be added as the project grows!</p>
+    </section>
+
+
+    <section class="hero" style="margin-top:22px">
+      <h2 style="margin-top:0">💀 Avatar Studio</h2>
+      <p>Meet the GAMIT mascot: an emo teen with a skull mask. Make the look your own — your choices are used by the games that support the avatar.</p>
+      <div class="grid">
+        <label class="card">Hair style
+          <select id="hairStyle" class="search"><option value="spiky">Spiky emo</option><option value="fringe">Long fringe</option><option value="messy">Messy</option></select>
+        </label>
+        <label class="card">Hair colour
+          <select id="hairColor" class="search"><option value="#171522">Midnight black</option><option value="#6546a5">Purple</option><option value="#2675c9">Blue</option><option value="#e5e5f2">Silver</option></select>
+        </label>
+        <label class="card">Outfit
+          <select id="outfit" class="search"><option value="emo">Black emo outfit</option><option value="princess">Blue princess outfit</option><option value="street">Streetwear</option><option value="sport">Sportswear</option></select>
+        </label>
+        <label class="card">Shoes
+          <select id="shoes" class="search"><option value="sneakers">Sneakers</option><option value="boots">Boots</option><option value="high">High-tops</option></select>
+        </label>
+      </div>
+      <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:12px">
+        <div style="width:130px;height:150px;border-radius:18px;background:#101322;display:grid;place-items:center;border:1px solid #3b4260">
+          <canvas id="avatarPreview" width="120" height="140" style="width:120px;height:140px;border:0;margin:0"></canvas>
+        </div>
+        <p class="tag" style="flex:1">Default look: emo hair + skull mask + black outfit. Try the blue princess outfit too!</p>
+      </div>
+    </section>
+
+    <input id="search" class="search" type="search" placeholder="Search games..." aria-label="Search games">
+    <h2>Featured games</h2>
+    <section class="grid" id="gameGrid">
+      <article class="card" data-name="neon runner subway endless runner">
+        <div class="emoji">🏃</div><h3>Neon Runner</h3>
+        <p>Dodge the blocks, jump over hazards and see how long you can last.</p>
+        <button onclick="startGame('runner')">Play now</button>
+      </article>
+      <article class="card" data-name="pixel drift car racing">
+        <div class="emoji">🏎️</div><h3>Pixel Drift</h3>
+        <p>Move your car between lanes and avoid the traffic. How high can you score?</p>
+        <button onclick="startGame('racer')">Play now</button>
+      </article>
+      <article class="card" data-name="pocket arena fighting">
+        <div class="emoji">🥊</div><h3>Pocket Arena</h3>
+        <p>A simple one-button duel. Tap to attack and beat the training bot.</p>
+        <button onclick="startGame('arena')">Play now</button>
+      </article>
+      <article class="card" data-name="open world adventure">
+        <div class="emoji">🌍</div><h3>Open World Adventure</h3>
+        <p>Exploration game slot — add an original browser game here later.</p>
+        <button class="secondary" onclick="alert('Coming soon! This slot is ready for a game to be added.')">Coming soon</button>
+      </article>
+      <article class="card" data-name="team battle shooter">
+        <div class="emoji">🎯</div><h3>Team Battle</h3>
+        <p>Multiplayer-style game slot — a future project for the GAMIT team.</p>
+        <button class="secondary" onclick="alert('Coming soon! This slot is ready for a game to be added.')">Coming soon</button>
+      </article>
+      <article class="card" data-name="classic fighter tekken">
+        <div class="emoji">⚡</div><h3>Classic Fighter</h3>
+        <p>Fighting game slot — use games you have permission to embed or link.</p>
+        <button class="secondary" onclick="alert('Coming soon! Add a permitted browser game when you find one.')">Coming soon</button>
+      </article>
+    </section>
+
+    <section class="game-area" id="gameArea">
+      <div class="game-top"><h2 id="gameTitle" style="margin:0">Game</h2><button class="secondary" onclick="closeGame()">Back to games</button></div>
+      <p id="instructions" class="tag"></p>
+      <div id="scoreLine" class="tag">Score: 0</div>
+      <canvas id="screen" width="700" height="350"></canvas>
+      <div class="controls" id="controls"></div>
+      <p class="note">Keyboard: use arrow keys or space where supported. On a phone, use the on-screen controls or tap the game area.</p>
+    </section>
+    <p class="note">GAMIT is a student-made game hub. The mini-games in this starter file are original simple demos. Famous games such as Subway Surfers, GTA, Tekken and Free Fire are not included or copied; only add games you have permission to host or embed.</p>
+  </main>
+  <footer>Made for fun • GAMIT</footer>
+
+<script>
+
+const avatar = { hair:'spiky', hairColor:'#171522', outfit:'emo', shoes:'sneakers' };
+function drawAvatar(target, x=0, y=0, scale=1) {
+  const c=target.getContext('2d'); c.clearRect(0,0,target.width,target.height);
+  c.save(); c.translate(x,y); c.scale(scale,scale);
+  // legs and shoes
+  c.fillStyle='#20243a'; c.fillRect(43,91,12,25); c.fillRect(65,91,12,25);
+  c.fillStyle=avatar.shoes==='boots'?'#332b36':(avatar.shoes==='high'?'#e7e9f4':'#d8dbea');
+  c.fillRect(39,114,20,8); c.fillRect(62,114,20,8);
+  // outfit
+  c.fillStyle=avatar.outfit==='princess'?'#318fe8':(avatar.outfit==='street'?'#b24d72':(avatar.outfit==='sport'?'#35a6a0':'#292637'));
+  c.fillRect(36,57,49,39);
+  if(avatar.outfit==='princess'){
+    c.beginPath();c.moveTo(36,77);c.lineTo(85,77);c.lineTo(96,108);c.lineTo(25,108);c.closePath();c.fill();
+  }
+  // neck and face
+  c.fillStyle='#dcae91'; c.fillRect(53,48,16,13);
+  c.beginPath();c.arc(61,35,23,0,Math.PI*2);c.fill();
+  // hair silhouette
+  c.fillStyle=avatar.hairColor;
+  c.beginPath();c.arc(61,28,24,Math.PI,Math.PI*2);c.fill();
+  if(avatar.hair==='spiky'){c.beginPath();c.moveTo(39,25);c.lineTo(34,5);c.lineTo(49,17);c.lineTo(55,0);c.lineTo(65,17);c.lineTo(79,4);c.lineTo(83,28);c.closePath();c.fill();}
+  if(avatar.hair==='fringe'){c.beginPath();c.moveTo(39,24);c.quadraticCurveTo(62,6,83,23);c.lineTo(68,42);c.lineTo(59,28);c.lineTo(49,43);c.closePath();c.fill();}
+  if(avatar.hair==='messy'){c.beginPath();c.arc(42,18,10,0,Math.PI*2);c.arc(77,17,10,0,Math.PI*2);c.fill();}
+  // skull mask
+  c.fillStyle='#f0eff4';c.fillRect(43,37,36,17);
+  c.fillStyle='#252333';c.beginPath();c.arc(53,44,3,0,Math.PI*2);c.arc(69,44,3,0,Math.PI*2);c.fill();
+  c.fillRect(58,48,7,3);
+  c.restore();
+}
+function refreshAvatar(){
+  avatar.hair=document.getElementById('hairStyle').value;
+  avatar.hairColor=document.getElementById('hairColor').value;
+  avatar.outfit=document.getElementById('outfit').value;
+  avatar.shoes=document.getElementById('shoes').value;
+  drawAvatar(document.getElementById('avatarPreview'));
+}
+['hairStyle','hairColor','outfit','shoes'].forEach(id=>document.getElementById(id).addEventListener('change',refreshAvatar));
+refreshAvatar();
+
+const search = document.getElementById('search');
+search.addEventListener('input', () => {
+  const q = search.value.toLowerCase();
+  document.querySelectorAll('.card').forEach(card => {
+    card.style.display = card.dataset.name.includes(q) ? 'flex' : 'none';
+  });
+});
+const area = document.getElementById('gameArea'), canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
+const title = document.getElementById('gameTitle'), instructions = document.getElementById('instructions');
+const scoreLine = document.getElementById('scoreLine'), controls = document.getElementById('controls');
+let mode = '', score = 0, running = false, raf = 0, state = {};
+
+function startGame(which) {
+  cancelAnimationFrame(raf); mode = which; score = 0; running = true; state = {};
+  area.style.display = 'block'; area.scrollIntoView({behavior:'smooth'});
+  controls.innerHTML = '';
+  if (which === 'runner') {
+    title.textContent = 'Neon Runner'; instructions.textContent = 'Press SPACE, ↑ or JUMP to hop over the red blocks.';
+    state = {y:270,vy:0,obstacles:[],tick:0,ground:280};
+    addControl('JUMP', jump);
+  } else if (which === 'racer') {
+    title.textContent = 'Pixel Drift'; instructions.textContent = 'Use ← and →, or the buttons, to switch lanes and avoid traffic.';
+    state = {lane:1,cars:[],tick:0};
+    addControl('←',()=>state.lane=Math.max(0,state.lane-1));
+    addControl('→',()=>state.lane=Math.min(2,state.lane+1));
+  } else {
+    title.textContent = 'Pocket Arena'; instructions.textContent = 'Tap ATTACK to score hits. The training bot gets tougher as you score.';
+    state = {bot:0,hits:0};
+    addControl('ATTACK',()=>{ if(running){ state.hits++; score++; state.bot=Math.min(100,state.bot+12); updateScore(); drawArena(); }});
+  }
+  updateScore(); draw();
+}
+function addControl(label, action) { const b=document.createElement('button'); b.textContent=label; b.addEventListener('click',action); controls.appendChild(b); }
+function jump(){ if(mode==='runner' && state.y>=state.ground-2) state.vy=-13; }
+function updateScore(){ scoreLine.textContent='Score: '+score; }
+function key(e) {
+  if (!running) return;
+  if (e.code==='Space'||e.code==='ArrowUp') { if(mode==='runner'){e.preventDefault();jump();} else if(mode==='arena'){score++;state.hits++;updateScore();drawArena();} }
+  if(mode==='racer' && e.code==='ArrowLeft') state.lane=Math.max(0,state.lane-1);
+  if(mode==='racer' && e.code==='ArrowRight') state.lane=Math.min(2,state.lane+1);
+}
+document.addEventListener('keydown',key);
+function draw(){
+  if(!running) return;
+  if(mode==='runner') drawRunner();
+  if(mode==='racer') drawRacer();
+  if(mode==='arena') drawArena();
+  if(mode!=='arena' && running) raf=requestAnimationFrame(draw);
+}
+function clear(){ctx.clearRect(0,0,700,350);}
+function drawRunner(){
+  clear(); ctx.fillStyle='#17243b';ctx.fillRect(0,0,700,350);
+  ctx.fillStyle='#48d9e8';ctx.fillRect(0,state.ground+12,700,4);
+  state.vy+=.65;state.y+=state.vy;if(state.y>state.ground){state.y=state.ground;state.vy=0;}
+  drawAvatar(canvas, 42, state.y-120, 0.72);
+  state.tick++; if(state.tick%85===0) state.obstacles.push({x:710});
+  state.obstacles.forEach(o=>o.x-=5);
+  state.obstacles=state.obstacles.filter(o=>o.x>-30);
+  ctx.fillStyle='#ff647c';
+  state.obstacles.forEach(o=>{ctx.fillRect(o.x,state.ground-28,24,28); if(o.x<120&&o.x>90&&state.y>state.ground-35) endGame();});
+  if(state.tick%12===0){score++;updateScore();}
+  ctx.fillStyle='white';ctx.font='18px system-ui';ctx.fillText('Keep moving!',20,30);
+}
+function drawRacer(){
+  clear();ctx.fillStyle='#14233a';ctx.fillRect(0,0,700,350);
+  for(let x=210;x<500;x+=140){ctx.strokeStyle='#56627e';ctx.setLineDash([18,18]);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,350);ctx.stroke();}ctx.setLineDash([]);
+  state.tick++;if(state.tick%55===0)state.cars.push({lane:Math.floor(Math.random()*3),y:-55});
+  state.cars.forEach(c=>c.y+=4);state.cars=state.cars.filter(c=>c.y<390);
+  const xs=[245,350,455];
+  ctx.fillStyle='#48d9e8';ctx.fillRect(xs[state.lane]-19,275,38,55);
+  ctx.fillStyle='#ff647c';
+  state.cars.forEach(c=>{ctx.fillRect(xs[c.lane]-19,c.y,38,55);if(c.lane===state.lane&&c.y>230&&c.y<325)endGame();});
+  if(state.tick%10===0){score++;updateScore();}
+}
+function drawArena(){
+  clear();ctx.fillStyle='#17243b';ctx.fillRect(0,0,700,350);
+  drawAvatar(canvas, 105, 95, 1.0);
+  ctx.fillStyle='#ff647c';ctx.fillRect(470,160,100,120);
+  ctx.fillStyle='white';ctx.font='bold 24px system-ui';ctx.fillText('YOU',145,145);ctx.fillText('BOT',495,145);
+  ctx.fillStyle='#48d9e8';ctx.fillRect(470,80,Math.max(0,100-state.bot),18);
+  ctx.fillStyle='white';ctx.font='18px system-ui';ctx.fillText('Training bot strength',470,65);
+  ctx.font='22px system-ui';ctx.fillText('Hits: '+state.hits,285,220);
+  if(state.bot>=100){ctx.fillText('YOU WIN!',290,45);running=false;}
+}
+function endGame(){if(!running)return;running=false;cancelAnimationFrame(raf);ctx.fillStyle='white';ctx.font='bold 32px system-ui';ctx.fillText('Game over!',260,165);ctx.font='18px system-ui';ctx.fillText('Final score: '+score,280,200);addControl('PLAY AGAIN',()=>startGame(mode));}
+function closeGame(){running=false;cancelAnimationFrame(raf);area.style.display='none';controls.innerHTML='';}
+</script>
+</body>
+</html>
