@@ -190,9 +190,19 @@ function startGame(which) {
     addControl('←',()=>state.lane=Math.max(0,state.lane-1));
     addControl('→',()=>state.lane=Math.min(2,state.lane+1));
   } else {
-    title.textContent = 'Pocket Arena'; instructions.textContent = 'Tap ATTACK to score hits. The training bot gets tougher as you score.';
-    state = {bot:0,hits:0};
-    addControl('ATTACK',()=>{ if(running){ state.hits++; score++; state.bot=Math.min(100,state.bot+12); updateScore(); drawArena(); }});
+    title.textContent = 'GAMIT Fighter';
+    instructions.textContent = 'Move with ← →. Punch, kick, block or jump. Beat the CPU!';
+    state = {
+      player:{x:170,hp:100,act:'idle',timer:0,block:false,jump:0,flash:0},
+      cpu:{x:520,hp:100,act:'idle',timer:0,block:false,jump:0,flash:0},
+      tick:0, cpuWait:35, message:'FIGHT! Defeat the Shadow.'
+    };
+    addControl('◀ LEFT',()=>moveFighter(-1));
+    addControl('RIGHT ▶',()=>moveFighter(1));
+    addControl('👊 PUNCH',()=>fighterAttack('punch'));
+    addControl('🦶 KICK',()=>fighterAttack('kick'));
+    addControl('🛡 BLOCK',()=>fighterBlock());
+    addControl('⬆ JUMP',()=>fighterJump());
   }
   updateScore(); draw();
 }
@@ -201,9 +211,19 @@ function jump(){ if(mode==='runner' && state.y>=state.ground-2) state.vy=-13; }
 function updateScore(){ scoreLine.textContent='Score: '+score; }
 function key(e) {
   if (!running) return;
-  if (e.code==='Space'||e.code==='ArrowUp') { if(mode==='runner'){e.preventDefault();jump();} else if(mode==='arena'){score++;state.hits++;updateScore();drawArena();} }
+  if (e.code==='Space'||e.code==='ArrowUp') {
+    if(mode==='runner'){e.preventDefault();jump();}
+    else if(mode==='arena'){e.preventDefault();fighterJump();}
+  }
   if(mode==='racer' && e.code==='ArrowLeft') state.lane=Math.max(0,state.lane-1);
   if(mode==='racer' && e.code==='ArrowRight') state.lane=Math.min(2,state.lane+1);
+  if(mode==='arena') {
+    if(e.code==='ArrowLeft'||e.key.toLowerCase()==='a') moveFighter(-1);
+    if(e.code==='ArrowRight'||e.key.toLowerCase()==='d') moveFighter(1);
+    if(e.key.toLowerCase()==='j') fighterAttack('punch');
+    if(e.key.toLowerCase()==='k') fighterAttack('kick');
+    if(e.key.toLowerCase()==='l') fighterBlock();
+  }
 }
 document.addEventListener('keydown',key);
 function draw(){
@@ -211,7 +231,7 @@ function draw(){
   if(mode==='runner') drawRunner();
   if(mode==='racer') drawRacer();
   if(mode==='arena') drawArena();
-  if(mode!=='arena' && running) raf=requestAnimationFrame(draw);
+  if(running) raf=requestAnimationFrame(draw);
 }
 function clear(){ctx.clearRect(0,0,700,350);}
 function drawRunner(){
@@ -238,16 +258,118 @@ function drawRacer(){
   state.cars.forEach(c=>{ctx.fillRect(xs[c.lane]-19,c.y,38,55);if(c.lane===state.lane&&c.y>230&&c.y<325)endGame();});
   if(state.tick%10===0){score++;updateScore();}
 }
-function drawArena(){
-  clear();ctx.fillStyle='#17243b';ctx.fillRect(0,0,700,350);
-  drawAvatar(canvas, 105, 95, 1.0);
-  ctx.fillStyle='#ff647c';ctx.fillRect(470,160,100,120);
-  ctx.fillStyle='white';ctx.font='bold 24px system-ui';ctx.fillText('YOU',145,145);ctx.fillText('BOT',495,145);
-  ctx.fillStyle='#48d9e8';ctx.fillRect(470,80,Math.max(0,100-state.bot),18);
-  ctx.fillStyle='white';ctx.font='18px system-ui';ctx.fillText('Training bot strength',470,65);
-  ctx.font='22px system-ui';ctx.fillText('Hits: '+state.hits,285,220);
-  if(state.bot>=100){ctx.fillText('YOU WIN!',290,45);running=false;}
+function moveFighter(direction){
+  if(mode!=='arena'||!running)return;
+  const f=state.player;
+  if(f.timer>0)return;
+  f.x=Math.max(65,Math.min(635,f.x+direction*24));
 }
+function fighterJump(){
+  if(mode!=='arena'||!running)return;
+  const f=state.player;
+  if(f.timer>0||f.jump>0)return;
+  f.jump=26;f.act='jump';f.timer=26;
+}
+function fighterBlock(){
+  if(mode!=='arena'||!running)return;
+  const f=state.player;
+  if(f.timer>0)return;
+  f.act='block';f.block=true;f.timer=24;
+}
+function fighterAttack(kind){
+  if(mode!=='arena'||!running)return;
+  const f=state.player,c=state.cpu;
+  if(f.timer>0)return;
+  f.act=kind;f.timer=kind==='kick'?22:17;
+  const distance=Math.abs(f.x-c.x);
+  if(distance<175&&!c.block&&c.jump<8){
+    const damage=kind==='kick'?17:11;
+    c.hp=Math.max(0,c.hp-damage);c.flash=10;
+    state.message=kind==='kick'?'POWER KICK!':'CLEAN HIT!';
+    score++;updateScore();
+    if(c.hp<=0){state.message='YOU WIN! GAMIT CHAMPION!';running=false;addControl('PLAY AGAIN',()=>startGame('arena'));}
+  }else state.message='Move closer to land your hit!';
+}
+function drawFighterArena(){
+  clear();
+  const bg=ctx.createLinearGradient(0,0,0,350);bg.addColorStop(0,'#172b49');bg.addColorStop(1,'#0b1325');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,700,350);
+  // Neon skyline
+  for(let i=0;i<11;i++){
+    const x=i*68,h=55+(i*29)%85;
+    ctx.fillStyle=i%2?'#1d3555':'#172b46';ctx.fillRect(x,180-h,48,h);
+    ctx.fillStyle='#4bd8e8';
+    for(let yy=190-h;yy<175;yy+=19)ctx.fillRect(x+10,yy,5,6);
+  }
+  ctx.fillStyle='#263e5d';ctx.fillRect(0,260,700,90);
+  ctx.strokeStyle='#4de5f3';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,260);ctx.lineTo(700,260);ctx.stroke();
+  for(let x=25;x<700;x+=75){ctx.fillStyle='#45627e';ctx.fillRect(x,300,34,3);}
+  // health bars
+  ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.fillText('YOU • SKULL MASK',20,22);ctx.fillText('CPU • SHADOW',530,22);
+  ctx.fillStyle='#293a55';ctx.fillRect(20,31,245,13);ctx.fillRect(435,31,245,13);
+  ctx.fillStyle='#4de6c1';ctx.fillRect(20,31,245*state.player.hp/100,13);
+  ctx.fillStyle='#ff5d86';ctx.fillRect(435,31,245*state.cpu.hp/100,13);
+  drawFighterSprite(state.player,'player');
+  drawFighterSprite(state.cpu,'cpu');
+  ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';ctx.textAlign='center';ctx.fillText(state.message||'FIGHT!',350,75);ctx.textAlign='left';
+  // CPU brain
+  if(running){
+    const p=state.player,c=state.cpu,d=p.x-c.x;
+    state.tick++;
+    if(Math.abs(d)>145)c.x+=Math.sign(d)*1.25;
+    state.cpuWait--;
+    if(state.cpuWait<=0){
+      state.cpuWait=35+Math.floor(Math.random()*35);
+      if(Math.abs(d)<175){
+        if(Math.random()<.28){c.block=true;c.act='block';c.timer=18;}
+        else if(Math.random()<.78&&!p.block&&p.jump<8){
+          c.act=Math.random()<.55?'punch':'kick';c.timer=19;
+          const damage=c.act==='kick'?12:8;p.hp=Math.max(0,p.hp-damage);p.flash=8;
+          state.message='THE SHADOW '+(c.act==='kick'?'KICKED':'PUNCHED')+'!';
+          if(p.hp<=0){state.message='CPU WINS! TRY AGAIN!';running=false;addControl('PLAY AGAIN',()=>startGame('arena'));}
+        }
+      }
+    }
+    for(const f of [p,c]){
+      if(f.timer>0)f.timer--;
+      else{f.act='idle';f.block=false;}
+      if(f.jump>0)f.jump--;
+      if(f.flash>0)f.flash--;
+    }
+    updateScore();
+  }
+}
+function drawFighterSprite(f,who){
+  const jump=f.jump>0?Math.sin((26-f.jump)/26*Math.PI)*52:0;
+  const x=f.x,y=260-jump;
+  ctx.save();ctx.translate(x,y);
+  // shadow
+  ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(0,4,31,7,0,0,Math.PI*2);ctx.fill();
+  // legs and shoes
+  ctx.strokeStyle=who==='player'?'#25283b':'#541b43';ctx.lineWidth=13;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-8,-39);ctx.lineTo(-14,-8);ctx.moveTo(8,-39);ctx.lineTo(15,-8);ctx.stroke();
+  ctx.fillStyle='#e5e9f4';ctx.fillRect(-26,-11,17,6);ctx.fillRect(8,-11,18,6);
+  // hoodie body
+  ctx.fillStyle=who==='player'?'#202b43':'#5b2048';ctx.beginPath();ctx.roundRect(-21,-91,42,55,10);ctx.fill();
+  ctx.fillStyle=who==='player'?'#48d9e8':'#ff5790';ctx.fillRect(-15,-81,30,3);
+  // arms
+  ctx.strokeStyle=who==='player'?'#202b43':'#5b2048';ctx.lineWidth=12;
+  const extend=f.act==='punch'?24:f.act==='kick'?8:0;
+  ctx.beginPath();ctx.moveTo(13,-78);ctx.lineTo(27+extend,-69);ctx.moveTo(-13,-78);ctx.lineTo(-27,-60);ctx.stroke();
+  // head, hair, skull mask
+  ctx.fillStyle='#c58e70';ctx.beginPath();ctx.arc(0,-108,19,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=who==='player'?(avatar.hairColor||'#171522'):'#11101b';
+  ctx.beginPath();ctx.arc(0,-115,20,Math.PI,Math.PI*2);ctx.lineTo(19,-106);ctx.lineTo(-19,-106);ctx.fill();
+  if(who==='player'&&avatar.hair==='spiky'){ctx.beginPath();ctx.moveTo(-18,-117);ctx.lineTo(-21,-134);ctx.lineTo(-8,-122);ctx.lineTo(0,-139);ctx.lineTo(7,-121);ctx.lineTo(19,-132);ctx.lineTo(18,-113);ctx.fill();}
+  if(who==='player'&&avatar.hair==='fringe'){ctx.beginPath();ctx.moveTo(-18,-117);ctx.quadraticCurveTo(0,-139,19,-116);ctx.lineTo(5,-100);ctx.lineTo(-4,-116);ctx.lineTo(-14,-100);ctx.fill();}
+  if(who==='player'&&avatar.hair==='messy'){ctx.beginPath();ctx.arc(-13,-122,8,0,Math.PI*2);ctx.arc(13,-123,8,0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle='#f0eff4';ctx.fillRect(-15,-108,30,14);ctx.fillStyle='#252333';
+  ctx.beginPath();ctx.arc(-7,-102,2.5,0,Math.PI*2);ctx.arc(7,-102,2.5,0,Math.PI*2);ctx.fill();ctx.fillRect(-4,-96,8,2);
+  if(f.block){ctx.strokeStyle='#7deeff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(16,-66,30,-1.25,1.25);ctx.stroke();}
+  if(f.flash){ctx.fillStyle='#ff526b55';ctx.beginPath();ctx.arc(0,-75,42,0,Math.PI*2);ctx.fill();}
+  ctx.restore();
+}
+function drawArena(){drawFighterArena();}
 function endGame(){if(!running)return;running=false;cancelAnimationFrame(raf);ctx.fillStyle='white';ctx.font='bold 32px system-ui';ctx.fillText('Game over!',260,165);ctx.font='18px system-ui';ctx.fillText('Final score: '+score,280,200);addControl('PLAY AGAIN',()=>startGame(mode));}
 function closeGame(){running=false;cancelAnimationFrame(raf);area.style.display='none';controls.innerHTML='';}
 </script>
